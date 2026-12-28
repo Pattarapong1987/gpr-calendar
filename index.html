@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ปฏิทินคิวงาน กพร. — ระบบตัวกรองรายบุคคล (ซิงก์ Google Sheet)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+      --navy: #162d4c;
+      --navy-light: #1e3a5f;
+      --gold: #d97706;
+      --gold-bg: #fef3c7;
+      --primary: #1d4ed8;
+      --primary-bg: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      /* Event category colors */
+      --c-meeting-bg: #eff6ff;
+      --c-meeting-fg: #1e40af;
+      --c-meeting-bd: #93c5fd;
+      --c-meeting-dot: #2563eb;
+
+      --c-deadline-bg: #fff7ed;
+      --c-deadline-fg: #9a3412;
+      --c-deadline-bd: #fdba74;
+      --c-deadline-dot: #ea580c;
+
+      --c-done-bg: #ecfdf5;
+      --c-done-fg: #065f46;
+      --c-done-bd: #6ee7b7;
+      --c-done-dot: #10b981;
+
+      --c-leave-bg: #f5f3ff;
+      --c-leave-fg: #5b21b6;
+      --c-leave-bd: #c4b5fd;
+      --c-leave-dot: #7c3aed;
+
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, h4, .font-heading {
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+    }
+
+    /* Top Navbar */
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.12rem;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .brand-sub {
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.78);
+      margin: 1px 0 0;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      white-space: nowrap;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+    }
+    .sync-dot.live { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.22); }
+    .sync-dot.cache { background: #fbbf24; }
+    .sync-dot.loading { background: #38bdf8; animation: pulse 1s infinite; }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-icon {
+      display: inline-block;
+    }
+    .is-syncing .spin-icon {
+      animation: spin 0.8s linear infinite;
+    }
+    .sync-toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 120;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .sync-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      font-family: 'Prompt', 'Sarabun', sans-serif;
+      font-size: 0.83rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.13);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-gold {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .btn-gold:hover { background: #fbbf24; }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover { background: var(--surface-2); border-color: #94a3b8; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1e40af; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    /* Main App Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 295px 1fr;
+      gap: 16px;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 16px;
+      align-items: start;
+    }
+
+    /* Sidebar: Person Filter */
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      position: sticky;
+      top: 76px;
+      max-height: calc(100vh - 92px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .sidebar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .sidebar-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .search-box {
+      position: relative;
+      width: 100%;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 7px 10px 7px 30px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.86rem;
+      outline: none;
+      background: #fff;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+    .search-box .search-icon {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.82rem;
+      color: var(--text-soft);
+      pointer-events: none;
+    }
+    .filter-options {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.81rem;
+      color: var(--text-muted);
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .checkbox-row input {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .person-list-wrap {
+      overflow-y: auto;
+      padding: 10px;
+      flex: 1;
+    }
+    .person-section-label {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-soft);
+      margin: 10px 6px 5px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .person-section-label:first-child { margin-top: 2px; }
+
+    .person-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      margin-bottom: 3px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--text);
+      transition: all 0.12s ease;
+    }
+    .person-item:hover {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .person-item.active {
+      background: var(--primary-bg);
+      border-color: var(--primary-border);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .person-item.zero-month {
+      opacity: 0.62;
+    }
+    .person-item.zero-month.active {
+      opacity: 1;
+    }
+    .person-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .person-name-wrap {
+      min-width: 0;
+    }
+    .person-name {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .person-alias-hint {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-soft);
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .count-pill {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .person-item.active .count-pill {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* Main Workspace */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    /* Mobile Person Quick Bar (hidden on desktop) */
+    .mobile-filter-bar {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Active Person Banner */
+    .active-person-banner {
+      background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+      border: 1px solid #93c5fd;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .banner-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .banner-stats {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .stat-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    /* Controls Card */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .month-label {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--navy);
+      min-width: 175px;
+      text-align: center;
+    }
+    .tab-source-badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .view-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .view-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .view-tab.active {
+      background: var(--surface);
+      color: var(--navy);
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Quick Month Strip */
+    .month-strip {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .month-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .month-pill:hover {
+      border-color: #94a3b8;
+      color: var(--text);
+    }
+    .month-pill.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+      font-weight: 600;
+    }
+    .month-pill.has-data::after {
+      content: '';
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+    .month-pill.active.has-data::after {
+      background: #fbbf24;
+    }
+
+    .controls-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .cat-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .cat-pill.active {
+      border-color: var(--navy);
+      background: var(--navy);
+      color: #fff;
+    }
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Calendar Month Grid */
+    .calendar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .cal-weekday {
+      padding: 9px 6px;
+      text-align: center;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .cal-weekday.sun { color: #dc2626; }
+    .cal-weekday.sat { color: #4f46e5; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .cal-cell {
+      min-height: 128px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: #fff;
+      transition: background 0.12s;
+      cursor: pointer;
+    }
+    .cal-cell:nth-child(7n) { border-right: none; }
+    .cal-cell:hover { background: #f8fafc; }
+    .cal-cell.other-month {
+      background: #f8fafc;
+      opacity: 0.45;
+      cursor: default;
+    }
+    .cal-cell.weekend:not(.other-month) {
+      background: #fcfcfd;
+    }
+    .cal-cell.today {
+      background: #fffbeb;
+    }
+    .cal-cell.selected-day {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+    }
+    .cell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+    .day-num {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+    .cal-cell.today .day-num {
+      background: var(--gold);
+      color: #fff;
+    }
+    .day-count-hint {
+      font-size: 0.7rem;
+      color: var(--text-soft);
+    }
+
+    /* Event Chip inside Calendar Cell */
+    .ev-chip {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 3px 6px;
+      border-radius: 5px;
+      font-size: 0.76rem;
+      line-height: 1.3;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: transform 0.08s ease, filter 0.08s ease;
+    }
+    .ev-chip:hover {
+      filter: brightness(0.96);
+      transform: translateY(-0.5px);
+    }
+    .ev-chip.cat-meeting {
+      background: var(--c-meeting-bg);
+      color: var(--c-meeting-fg);
+      border-left-color: var(--c-meeting-dot);
+    }
+    .ev-chip.cat-deadline {
+      background: var(--c-deadline-bg);
+      color: var(--c-deadline-fg);
+      border-left-color: var(--c-deadline-dot);
+    }
+    .ev-chip.cat-done {
+      background: var(--c-done-bg);
+      color: var(--c-done-fg);
+      border-left-color: var(--c-done-dot);
+    }
+    .ev-chip.cat-leave {
+      background: var(--c-leave-bg);
+      color: var(--c-leave-fg);
+      border-left-color: var(--c-leave-dot);
+    }
+    .ev-time {
+      font-weight: 700;
+      margin-right: 3px;
+    }
+    .more-events-btn {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-bg);
+      border: none;
+      border-radius: 4px;
+      padding: 2px 6px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .more-events-btn:hover { background: #dbeafe; }
+
+    /* Selected Day Drawer / Below-Calendar Agenda */
+    .day-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .day-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .day-panel-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--navy);
+    }
+
+    /* Agenda / List View */
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .agenda-day-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .agenda-day-header {
+      background: var(--surface-2);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'Prompt', sans-serif;
+      font-weight: 600;
+      color: var(--navy);
+    }
+    .agenda-day-header.is-today {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .agenda-items {
+      display: flex;
+      flex-direction: column;
+    }
+    .event-card {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 12px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .event-card:last-child { border-bottom: none; }
+    .event-card:hover { background: #f8fafc; }
+
+    .event-meta-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+    }
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .cat-badge.cat-meeting { background: var(--c-meeting-bg); color: var(--c-meeting-fg); border: 1px solid var(--c-meeting-bd); }
+    .cat-badge.cat-deadline { background: var(--c-deadline-bg); color: var(--c-deadline-fg); border: 1px solid var(--c-deadline-bd); }
+    .cat-badge.cat-done { background: var(--c-done-bg); color: var(--c-done-fg); border: 1px solid var(--c-done-bd); }
+    .cat-badge.cat-leave { background: var(--c-leave-bg); color: var(--c-leave-fg); border: 1px solid var(--c-leave-bd); }
+
+    .event-time-label {
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .event-docno {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      background: var(--bg);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+    .event-body-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .event-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .event-loc {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+    .assignee-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .assignee-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+    .assignee-chip:hover {
+      background: var(--primary-bg);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+    .assignee-chip.matched {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Person Workload Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+      transform: translateY(-1px);
+    }
+    .summary-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .metric-box {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 6px 4px;
+    }
+    .metric-num {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      display: block;
+    }
+    .metric-lbl {
+      font-size: 0.7rem;
+      color: var(--text-soft);
+    }
+
+    /* Empty State */
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+    }
+    .modal-title {
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0;
+      color: var(--navy);
+    }
+    .close-btn {
+      border: none;
+      background: transparent;
+      font-size: 1.3rem;
+      line-height: 1;
+      color: var(--text-soft);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .close-btn:hover { background: var(--border); color: var(--text); }
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .detail-row {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+    .detail-label {
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .detail-val {
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+    .detail-val a {
+      color: var(--primary);
+      text-decoration: underline;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Alias Settings Table */
+    .alias-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .input-field {
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      width: 100%;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+      .sidebar {
+        display: none;
+      }
+      .sidebar.mobile-open {
+        display: flex;
+        position: fixed;
+        inset: 12px;
+        z-index: 90;
+        max-height: none;
+        box-shadow: var(--shadow-lg);
+      }
+      .mobile-filter-bar {
+        display: flex;
+      }
+      .cal-cell {
+        min-height: 92px;
+        padding: 4px;
+      }
+      .ev-chip {
+        font-size: 0.7rem;
+        padding: 2px 4px;
+      }
+      .event-card {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .detail-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📅</div>
+      <div>
+        <h1 class="brand-title">ปฏิทินคิวงาน กพร.</h1>
+        <p class="brand-sub">กลุ่มพัฒนาระบบบริหาร สป.ยธ. · ซิงก์ข้อมูลจาก Google Sheet อัตโนมัติ</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="sync-badge" id="syncBadge" title="สถานะการซิงก์ข้อมูลจาก Google Sheet">
+        <span class="sync-dot loading" id="syncDot"></span>
+        <span id="syncText">กำลังโหลดข้อมูล...</span>
+      </div>
+      <button class="btn btn-gold" id="btnSyncNow" type="button" title="กดเพื่อดึงข้อมูลนัดหมายล่าสุดจาก Google Sheet ทันที">
+        <span class="spin-icon">🔄</span> <span id="btnSyncLabel">รีเฟรชข้อมูล (Sync)</span>
+      </button>
+      <a class="btn btn-glass" id="btnOpenSheet" href="#" target="_blank" rel="noopener" title="เปิดดูไฟล์ Google Sheet ต้นฉบับ (เฉพาะผู้ดูแลที่มีสิทธิ์แก้ไขจึงกรอกได้)">
+        📊 ดูชีตต้นฉบับ
+      </a>
+      <button class="btn btn-glass" id="btnOpenSettings" type="button" title="ตั้งค่าการจับคู่ชื่อจริง-ชื่อเล่น">
+        ⚙️ จัดการรายชื่อ
+      </button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Sidebar: Individual Person Filter -->
+    <aside class="sidebar" id="personSidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <h2 class="sidebar-title">👤 ตัวกรองรายบุคคล</h2>
+          <button class="btn btn-outline btn-sm" id="btnCloseMobileSidebar" type="button" style="display:none;">✕ ปิด</button>
+        </div>
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="personSearchInput" placeholder="ค้นหาชื่อจริง / ชื่อเล่น / กลุ่มงาน..." />
+        </div>
+      </div>
+
+      <div class="filter-options">
+        <label class="checkbox-row" title="เมื่อเลือกดูรายบุคคล จะแสดงงานที่มอบหมาย 'ทุกคน / ผู้ที่สนใจ / ทุกส่วนงาน' รวมด้วย">
+          <input type="checkbox" id="chkIncludeAllStaff" />
+          <span>รวมงานส่วนรวม (ทุกคน / ผู้ที่สนใจ)</span>
+        </label>
+        <label class="checkbox-row" title="แสดงหรือซ่อนรายการที่ส่งแล้ว/ดำเนินการแล้ว">
+          <input type="checkbox" id="chkShowDone" checked />
+          <span>แสดงรายการที่ส่งแล้ว / ดำเนินการแล้ว</span>
+        </label>
+      </div>
+
+      <div class="person-list-wrap" id="personListContainer">
+        <!-- Populated by JS -->
+      </div>
+    </aside>
+
+    <!-- Main Calendar Area -->
+    <main class="main-area">
+      <!-- Mobile Quick Person Selector -->
+      <div class="mobile-filter-bar">
+        <button class="btn btn-primary btn-sm" id="btnOpenMobileSidebar" type="button">
+          👤 เลือกตัวกรองรายบุคคล
+        </button>
+        <select id="mobilePersonSelect" class="input-field" style="flex:1; min-width:170px;">
+          <option value="ALL">👥 แสดงทุกคน (ทั้งหมด)</option>
+        </select>
+      </div>
+
+      <!-- Active Person Filter Banner (shown when a person/group is selected) -->
+      <div class="active-person-banner" id="activePersonBanner" style="display:none;">
+        <div class="banner-info">
+          <span style="font-family:'Prompt',sans-serif; font-weight:600; color:var(--navy);" id="bannerPersonName"></span>
+          <div class="banner-stats" id="bannerPersonStats"></div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-outline btn-sm" id="btnCopyShareLink" type="button" title="คัดลอกลิงก์หน้าปฏิทินเฉพาะบุคคลนี้">
+            🔗 คัดลอกลิงก์รายบุคคล
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnClearPerson" type="button">
+            ✕ แสดงทุกคน
+          </button>
+        </div>
+      </div>
+
+      <!-- Controls Card -->
+      <section class="controls-card">
+        <div class="controls-top">
+          <div class="month-nav">
+            <button class="btn btn-outline btn-sm" id="btnPrevMonth" type="button">◀ เดือนก่อน</button>
+            <div class="month-label" id="currentMonthLabel">ธันวาคม 2569</div>
+            <button class="btn btn-outline btn-sm" id="btnNextMonth" type="button">เดือนถัดไป ▶</button>
+            <button class="btn btn-outline btn-sm" id="btnGoToday" type="button">วันนี้</button>
+            <span class="tab-source-badge" id="tabSourceBadge">แท็บ: ธค.69</span>
+          </div>
+
+          <div class="view-tabs" role="tablist">
+            <button class="view-tab active" data-view="month" type="button">📅 ปฏิทิน</button>
+            <button class="view-tab" data-view="list" type="button">📋 รายการ</button>
+            <button class="view-tab" data-view="people" type="button">👥 สรุปรายบุคคล</button>
+          </div>
+        </div>
+
+        <!-- Quick Fiscal Year Month Strip -->
+        <div class="month-strip" id="monthStrip"></div>
+
+        <div class="controls-bottom">
+          <div class="cat-pills" id="categoryPills">
+            <button class="cat-pill active" data-cat="ALL" type="button">ทั้งหมด</button>
+            <button class="cat-pill" data-cat="meeting" type="button"><span class="cat-dot" style="background:var(--c-meeting-dot)"></span>ประชุม/นัดหมาย</button>
+            <button class="cat-pill" data-cat="deadline" type="button"><span class="cat-dot" style="background:var(--c-deadline-dot)"></span>กำหนดส่งงาน</button>
+            <button class="cat-pill" data-cat="leave" type="button"><span class="cat-dot" style="background:var(--c-leave-dot)"></span>วันลา</button>
+            <button class="cat-pill" data-cat="done" type="button"><span class="cat-dot" style="background:var(--c-done-dot)"></span>ส่งแล้ว/เสร็จสิ้น</button>
+          </div>
+
+          <div class="search-box" style="max-width: 280px;">
+            <span class="search-icon">🔎</span>
+            <input type="text" id="keywordSearchInput" placeholder="ค้นหางาน / สถานที่ / เลขรับ..." />
+          </div>
+        </div>
+      </section>
+
+      <!-- View 1: Month Calendar Grid -->
+      <section id="viewMonthSection">
+        <div class="calendar-card">
+          <div class="cal-weekdays">
+            <div class="cal-weekday sun">อาทิตย์</div>
+            <div class="cal-weekday">จันทร์</div>
+            <div class="cal-weekday">อังคาร</div>
+            <div class="cal-weekday">พุธ</div>
+            <div class="cal-weekday">พฤหัสบดี</div>
+            <div class="cal-weekday">ศุกร์</div>
+            <div class="cal-weekday sat">เสาร์</div>
+          </div>
+          <div class="cal-grid" id="calendarGrid"></div>
+        </div>
+
+        <!-- Selected Day Schedule Panel -->
+        <div class="day-panel" id="selectedDayPanel" style="margin-top:12px;">
+          <div class="day-panel-header">
+            <h3 class="day-panel-title" id="selectedDayTitle">รายละเอียดคิวงานประจำวัน</h3>
+            <button class="btn btn-outline btn-sm" id="btnRefreshInDay" type="button">
+              🔄 รีเฟรชข้อมูลล่าสุด
+            </button>
+          </div>
+          <div id="selectedDayEvents"></div>
+        </div>
+      </section>
+
+      <!-- View 2: Agenda List View -->
+      <section id="viewListSection" style="display:none;">
+        <div class="agenda-list" id="agendaListContainer"></div>
+      </section>
+
+      <!-- View 3: Person Workload Summary View -->
+      <section id="viewPeopleSection" style="display:none;">
+        <div class="summary-grid" id="peopleSummaryContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Event Detail Modal -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalEventTitle">รายละเอียดกำหนดนัด</h3>
+        <button class="close-btn" id="btnCloseEventModal" type="button">&times;</button>
+      </div>
+      <div class="modal-body" id="modalEventBody"></div>
+      <div class="modal-footer">
+        <a class="btn btn-outline btn-sm" id="btnModalOpenSheet" href="#" target="_blank" rel="noopener">
+          📊 ดูในชีตต้นฉบับ
+        </a>
+        <div style="display:flex; gap:8px;">
+          <a class="btn btn-primary btn-sm" id="btnAddGCal" href="#" target="_blank" rel="noopener">
+            📅 เพิ่มลง Google Calendar ส่วนตัว
+          </a>
+          <button class="btn btn-outline btn-sm" id="btnCloseEventModal2" type="button">ปิด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Alias Mapping Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:700px;">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ ตั้งค่าการเชื่อมชีต & จับคู่ชื่อจริง–ชื่อเล่น</h3>
+        <button class="close-btn" id="btnCloseSettingsModal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <div style="font-weight:600; margin-bottom:6px; color:var(--navy);">1. Google Sheet ต้นทาง (กรอกข้อมูลนัดหมายที่ไฟล์นี้)</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="inputSheetId" class="input-field" style="flex:1;" placeholder="Spreadsheet ID หรือวางลิงก์ Google Sheet..." />
+            <button class="btn btn-primary btn-sm" id="btnSaveSheetId" type="button">บันทึก & ซิงก์ใหม่</button>
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-soft); margin-top:6px;">
+            * เพื่อให้หน้าเว็บดึงข้อมูลสดได้ทุกเครื่อง ให้ตั้งค่าปุ่ม <b>แชร์ (Share)</b> ใน Google Sheet เป็น <b>"ทุกคนที่มีลิงก์ (Anyone with the link) → มีสิทธิ์อ่าน (Viewer)"</b><br/>
+            * เมื่อขึ้นเดือนใหม่ เพียงสร้างแท็บใหม่ชื่อย่อเดือน เช่น <code>พ.ค.70</code>, <code>มิ.ย.70</code>, <code>ก.ค.70</code> ใช้หัวตารางเดิม หน้าเว็บจะดึงแท็บใหม่อัตโนมัติ
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:600; margin-bottom:4px; color:var(--navy);">2. จับคู่ชื่อเล่นให้รวมเป็นคนเดียวกับชื่อจริง (Alias Mapping)</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+            หากในชีตบางครั้งพิมพ์ชื่อจริง (เช่น <code>K. ธนเดช</code>) และบางครั้งพิมพ์ชื่อเล่น (เช่น <code>พี่เดช</code>) สามารถผูกให้รวมอยู่ในตัวกรองรายบุคคลคนเดียวกันได้ทันที:
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:10px;">
+            <input type="text" id="newAliasFrom" class="input-field" placeholder="ชื่อเล่น/คำที่พิมพ์ในชีต เช่น พี่บอล" />
+            <input type="text" id="newAliasTo" class="input-field" placeholder="รวมเข้ากับชื่อหลัก เช่น คุณวีระวัฒน์" list="canonicalPersonDatalist" />
+            <button class="btn btn-primary btn-sm" id="btnAddAlias" type="button">+ เพิ่มคู่ชื่อ</button>
+          </div>
+          <datalist id="canonicalPersonDatalist"></datalist>
+
+          <div id="customAliasList" style="border-top:1px solid var(--border);"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline btn-sm" id="btnResetAliases" type="button">คืนค่าเริ่มต้น</button>
+        <button class="btn btn-primary btn-sm" id="btnDoneSettings" type="button">เสร็จสิ้น</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sync-toast" id="syncToast"></div>
+
+  <script>
+  // ============================================================================
+  // 1. INITIAL SNAPSHOT & KNOWN SHEET METADATA
+  // ============================================================================
+  const DEFAULT_SHEET_ID = "1n1WhgCFizNyTF2d9DQnD5sKl8013aSOLozFKP7c0tpI";
+  const INITIAL_SNAPSHOT = {"tabs": [{"ym": "2026-10", "gid": 0, "title": "ต.ค.69"}, {"ym": "2026-11", "gid": 826691102, "title": "พย.69"}, {"ym": "2026-12", "gid": 673455741, "title": "ธค.69"}, {"ym": "2027-01", "gid": 1990735940, "title": "มค70"}, {"ym": "2027-02", "gid": 1921885838, "title": "กพ.70"}, {"ym": "2027-03", "gid": 965708689, "title": "มี.ค.70"}, {"ym": "2027-04", "gid": 1886105807, "title": "เมย.70"}, {"ym": "2027-08", "gid": 678251672, "title": "สค.69", "note": "ข้อมูลปีงบฯ 2570 (แท็บ สค.69)"}, {"ym": "2027-09", "gid": 905562628, "title": "กย.69", "note": "ข้อมูลปีงบฯ 2570 (แท็บ กย.69)"}, {"ym": "2027-10", "gid": 363065239, "title": "ตค.69", "note": "ข้อมูลปีงบฯ 2570 (แท็บ ตค.69)"}], "data": {}};
+
+  const THAI_MONTHS_FULL = [
+    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+  ];
+  const THAI_MONTHS_ABBR_DOT = [
+    "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+    "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."
+  ];
+  const THAI_MONTHS_ABBR_1DOT = [
+    "มค.", "กพ.", "มีค.", "เมย.", "พค.", "มิย.",
+    "กค.", "สค.", "กย.", "ตค.", "พย.", "ธค."
+  ];
+  const THAI_MONTHS_ABBR_NODOT = [
+    "มค", "กพ", "มีค", "เมย", "พค", "มิย",
+    "กค", "สค", "กย", "ตค", "พย", "ธค"
+  ];
+
+  // Base Staff & Group Definitions (ensures clean grouping of typos/nicknames)
+  const BASE_ENTITIES = [
+    { id: "p_ornkasemsilp", label: "ผอ.อรเกษมศิลป์", type: "person", role: "ผอ.กพร.", color: "#1e3a8a", patterns: ["อรเกษมศิลป์", "ผอ.คนเดียว"] },
+    { id: "p_adisak_p", label: "คุณอดิศักดิ์ พ.", hint: "อดิศักดิ์ พลพวก", type: "person", color: "#2563eb", patterns: ["อดิศักดิ์ พ", "อดิศักดิ์  พ", "อดิศักดิ์ พลพวก"] },
+    { id: "p_adisak_j", label: "คุณอดิศักดิ์ จูสี", type: "person", color: "#0284c7", patterns: ["อดิศักดิ์ จูสี"] },
+    { id: "p_prompasucha", label: "คุณพร้อมพสุชา (พร้อม)", hint: "พร้อม", type: "person", color: "#7c3aed", patterns: ["พร้อมพสุชา"] },
+    { id: "p_thanadet", label: "คุณธนเดช (พี่เดช)", hint: "พี่เดช", type: "person", color: "#0d9488", patterns: ["ธนเดช", "พี่เดช"] },
+    { id: "p_weerawat", label: "คุณวีระวัฒน์", type: "person", color: "#059669", patterns: ["วีระวัฒน์", "วีรวัฒน์"] },
+    { id: "p_sasira", label: "คุณศศิรา", hint: "บห.", type: "person", color: "#db2777", patterns: ["ศศิรา", "ศศริา"] },
+    { id: "p_rattanaporn", label: "คุณรัตนาภรณ์", type: "person", color: "#9333ea", patterns: ["รัตนาภรณ์"] },
+    { id: "p_alisa", label: "คุณอลิสา", type: "person", color: "#c026d3", patterns: ["อลิสา"] },
+    { id: "p_netikan", label: "คุณเนติกัญญ์", type: "person", color: "#ea580c", patterns: ["เนติกัญญ์"] },
+    { id: "p_jirapriya", label: "คุณจิรปรียา", type: "person", color: "#d97706", patterns: ["จิรปรียา"] },
+    { id: "p_kittipoom", label: "คุณกิตติภูมิ", type: "person", color: "#4f46e5", patterns: ["กิตติภูมิ"] },
+    { id: "p_rangsan", label: "คุณรังสรรค์", type: "person", color: "#0891b2", patterns: ["รังสรรค์"] },
+    { id: "p_kanokphan", label: "คุณกนกพรรณ", type: "person", color: "#be185d", patterns: ["กนกพรรณ"] },
+    { id: "p_yatawee", label: "คุณญาตาวี", type: "person", color: "#15803d", patterns: ["ญาตาวี"] },
+    { id: "p_sasithorn", label: "คุณศศิธร", type: "person", color: "#b45309", patterns: ["ศศิธร"] },
+    { id: "p_thepaksorn", label: "คุณเทพอักษร", type: "person", color: "#1d4ed8", patterns: ["เทพอักษร"] },
+    { id: "p_chaem", label: "คุณชะเอม", type: "person", color: "#e11d48", patterns: ["ชะเอม"] },
+    // Nicknames frequently used in the sheet
+    { id: "p_pball", label: "พี่บอล", type: "person", color: "#0369a1", patterns: ["พี่บอล"] },
+    { id: "p_ptai", label: "พี่ต่าย", type: "person", color: "#a21caf", patterns: ["พี่ต่าย"] },
+    { id: "p_pbow", label: "พี่โบว์", type: "person", color: "#be123c", patterns: ["พี่โบว์"] },
+    { id: "p_ptik", label: "พี่ติ๊ก", type: "person", color: "#0f766e", patterns: ["พี่ติ๊ก"] },
+    { id: "p_ptum", label: "พี่ตั้ม", type: "person", color: "#4338ca", patterns: ["พี่ตั้ม"] },
+    { id: "p_yok", label: "หยก", type: "person", color: "#047857", patterns: ["หยก"] },
+    { id: "p_poff", label: "พี่อ๊อฟ", type: "person", color: "#b91c1c", patterns: ["พี่อ๊อฟ"] },
+    { id: "p_ppoo", label: "พี่ปู", type: "person", color: "#c2410c", patterns: ["พี่ปู"] },
+    { id: "p_poui", label: "พี่อุ๋ย", type: "person", color: "#6d28d9", patterns: ["พี่อุ๋ย"] },
+    { id: "p_pnueng", label: "พี่หนึ่ง", type: "person", color: "#1e40af", patterns: ["พี่หนึ่ง"] },
+    { id: "p_nbeam", label: "น้องบีม", type: "person", color: "#db2777", patterns: ["น้องบีม"] },
+    { id: "p_ndao", label: "น้องดาว", type: "person", color: "#7e22ce", patterns: ["น้องดาว"] },
+    { id: "p_som", label: "ส้ม", type: "person", color: "#ea580c", exactTokens: ["ส้ม"] },
+
+    // Groups / Sections
+    { id: "g_bh", label: "ฝ่ายบริหาร (บห.)", type: "group", color: "#334155", patterns: ["ฝ่ายบริหาร", "บห.", "บห "] },
+    { id: "g_kk", label: "กลุ่มงาน คก.", type: "group", color: "#475569", patterns: ["กลุ่มงาน คก", "งาน คก", "ทีม คก", "คก.", "และคก", "คก /", "คก/", "คก :"] },
+    { id: "g_bs", label: "กลุ่มงาน บส.", type: "group", color: "#475569", patterns: ["ฝ่าย บส", "บส.", "+ บส"] },
+    { id: "g_duty", label: "เวรประจำวัน", type: "group", color: "#64748b", patterns: ["เจ้าหน้าที่เวร", "เวร :", "เวร:"] },
+    { id: "g_all", label: "ทุกคน / ผู้ที่สนใจ", type: "all_staff", color: "#0284c7", patterns: ["ทุกคน", "ทุกส่วนงาน", "คนที่สนใจ", "ผู้ที่สนใจ", "ผู้สนใจ", "แจ้งเวียน ขรก", "คณะกรรมการข้อมูลข่าวสาร"] }
+  ];
+
+  // ============================================================================
+  // 2. THAI TEXT NORMALIZER (Fixes PDF PUA glyphs & repeated vowel/tone typos)
+  // ============================================================================
+  const PUA_MAP = {
+    "\uf700": "ฐ", "\uf701": "ิ", "\uf702": "ี", "\uf703": "ึ", "\uf704": "ื",
+    "\uf705": "่", "\uf706": "้", "\uf707": "๊", "\uf708": "๋", "\uf709": "์",
+    "\uf70a": "่", "\uf70b": "้", "\uf70c": "๊", "\uf70d": "๋", "\uf70e": "์",
+    "\uf70f": "ญ", "\uf710": "ฐ", "\uf711": "ั", "\uf712": "็",
+    "\uf713": "่", "\uf714": "้", "\uf715": "๊", "\uf716": "๋", "\uf717": "์"
+  };
+
+  function cleanThai(str) {
+    if (str == null) return "";
+    let s = String(str);
+    s = s.replace(/[\uf700-\uf717]/g, ch => PUA_MAP[ch] || "");
+    s = s.replace(/ํา/g, "ำ").replace(/เเ/g, "แ");
+    // Fix accidental double combining marks e.g. พี่ี่โบว์ -> พี่โบว์, กำหนดส่่งงาน -> กำหนดส่งงาน
+    s = s.replace(/([\u0E31\u0E34-\u0E3A]+[\u0E47-\u0E4E]*)\1+/g, "$1");
+    s = s.replace(/([\u0E47-\u0E4E])\1+/g, "$1");
+    // Fix spaced combining marks from PDF copy-paste e.g. "เพื ่อ" -> "เพื่อ", "ที ่" -> "ที่"
+    s = s.replace(/([ก-ฮ][\u0E31\u0E34-\u0E3A]?)\s+([\u0E48-\u0E4C])/g, "$1$2");
+    return s.trim();
+  }
+
+  function thaiDigitsToArabic(str) {
+    if (!str) return "";
+    return String(str).replace(/[๐-๙]/g, d => String(d.charCodeAt(0) - 0x0E50));
+  }
+
+  // ============================================================================
+  // 3. STATE MANAGEMENT
+  // ============================================================================
+  const todayObj = new Date();
+  const initialYM = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, "0")}`;
+
+  const state = {
+    sheetId: localStorage.getItem("gpr_cal_sheet_id") || DEFAULT_SHEET_ID,
+    customAliases: JSON.parse(localStorage.getItem("gpr_cal_aliases") || "{}"),
+    currentYM: initialYM,
+    selectedDay: todayObj.getDate(),
+    selectedPerson: "ALL",
+    selectedCategory: "ALL",
+    includeAllStaff: false,
+    showDone: true,
+    personSearch: "",
+    keywordSearch: "",
+    viewMode: "month", // 'month' | 'list' | 'people'
+    rawRowsByYM: {},   // ym -> 2D array of rows
+    tabInfoByYM: {},   // ym -> { gid, title, note, source: 'live'|'cache'|'none' }
+    eventsByYM: {},    // ym -> parsed events array
+    dynamicEntities: new Map(), // id -> entity object
+    fallbackSig: null,
+    syncMode: "loading",
+    lastSyncTime: null
+  };
+
+  // Load URL parameters (?person=...&month=YYYY-MM)
+  (function initFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("month") && /^\d{4}-\d{2}$/.test(params.get("month"))) {
+      state.currentYM = params.get("month");
+      state.selectedDay = 1;
+    }
+    if (params.get("person")) {
+      state.selectedPerson = params.get("person");
+    }
+  })();
+
+  // Seed initial snapshot & known tab mappings
+  (function seedSnapshot() {
+    for (const tm of INITIAL_SNAPSHOT.tabs) {
+      state.tabInfoByYM[tm.ym] = {
+        gid: tm.gid,
+        title: tm.title,
+        note: tm.note || "",
+        source: "cache"
+      };
+    }
+    const cachedRaw = localStorage.getItem("gpr_cal_cached_rows_v1");
+    let cachedObj = null;
+    try { if (cachedRaw) cachedObj = JSON.parse(cachedRaw); } catch (_) {}
+
+    for (const [ym, rows] of Object.entries(INITIAL_SNAPSHOT.data)) {
+      state.rawRowsByYM[ym] = (cachedObj && cachedObj[ym]) ? cachedObj[ym] : rows;
+    }
+    if (cachedObj) {
+      for (const [ym, rows] of Object.entries(cachedObj)) {
+        if (!state.rawRowsByYM[ym]) state.rawRowsByYM[ym] = rows;
+      }
+    }
+  })();
+
+  // ============================================================================
+  // 4. PERSON & EVENT PARSER FOR "คิวงาน กพร."
+  // ============================================================================
+  function getActiveEntities() {
+    // Merge BASE_ENTITIES with customAliases (if an alias merges an existing nickname into another person)
+    const aliasMap = state.customAliases || {};
+    const mergedAway = new Set();
+    const extraPatternsByTargetLabel = {};
+
+    for (const [fromRaw, toLabelRaw] of Object.entries(aliasMap)) {
+      const from = cleanThai(fromRaw);
+      const toLabel = cleanThai(toLabelRaw);
+      if (!from || !toLabel || from === toLabel) continue;
+      if (!extraPatternsByTargetLabel[toLabel]) extraPatternsByTargetLabel[toLabel] = [];
+      extraPatternsByTargetLabel[toLabel].push(from);
+
+      // If 'from' matches an existing base entity label (e.g. "พี่บอล"), hide that standalone entity
+      for (const be of BASE_ENTITIES) {
+        if (be.label === from || (be.patterns && be.patterns.length === 1 && be.patterns[0] === from)) {
+          mergedAway.add(be.id);
+        }
+      }
+    }
+
+    const list = [];
+    for (const be of BASE_ENTITIES) {
+      if (mergedAway.has(be.id)) continue;
+      const copy = {
+        ...be,
+        patterns: [...(be.patterns || [])],
+        exactTokens: [...(be.exactTokens || [])]
+      };
+      if (extraPatternsByTargetLabel[copy.label]) {
+        copy.patterns.push(...extraPatternsByTargetLabel[copy.label]);
+        copy.hint = (copy.hint ? copy.hint + ", " : "") + extraPatternsByTargetLabel[copy.label].join(", ");
+      }
+      list.push(copy);
+    }
+
+    // Add any custom alias target that wasn't in BASE_ENTITIES
+    for (const [toLabel, pats] of Object.entries(extraPatternsByTargetLabel)) {
+      if (!list.some(e => e.label === toLabel)) {
+        const id = "dyn_" + toLabel;
+        list.push({
+          id,
+          label: toLabel,
+          hint: pats.join(", "),
+          type: "person",
+          color: hashColor(toLabel),
+          patterns: [toLabel, ...pats],
+          exactTokens: []
+        });
+      }
+    }
+
+    // Append dynamically discovered entities from Google Sheet
+    for (const [id, ent] of state.dynamicEntities.entries()) {
+      if (!list.some(e => e.id === id || e.label === ent.label)) {
+        if (!Object.keys(aliasMap).some(k => cleanThai(k) === ent.label)) {
+          list.push(ent);
+        }
+      }
+    }
+    return list;
+  }
+
+  function hashColor(str) {
+    const palette = ["#2563eb", "#7c3aed", "#0d9488", "#db2777", "#ea580c", "#0284c7", "#4f46e5", "#059669"];
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return palette[h % palette.length];
+  }
+
+  function extractAssignees(rawCell) {
+    const cleaned = cleanThai(rawCell);
+    if (!cleaned) {
+      return [{ id: "g_unassigned", label: "ยังไม่ระบุผู้รับผิดชอบ", type: "unassigned", color: "#94a3b8" }];
+    }
+
+    // Remove lines explicitly marked "(ไม่มอบ ติดภารกิจ)" so we don't falsely tag that group
+    const activeLines = cleaned
+      .split(/\n+/)
+      .filter(line => !/ไม่มอบ/.test(line))
+      .join("\n");
+    const textToScan = activeLines || cleaned;
+
+    const entities = getActiveEntities();
+    const matched = [];
+    const matchedIds = new Set();
+
+    const addMatch = (ent) => {
+      if (!matchedIds.has(ent.id)) {
+        matchedIds.add(ent.id);
+        matched.push({ id: ent.id, label: ent.label, type: ent.type, color: ent.color });
+      }
+    };
+
+    // Tokenize into rough chunks for exact-token checks & dynamic new-person detection
+    const tokens = textToScan
+      .split(/[\n\/+,]+/)
+      .map(t => t.replace(/\(สำรอง\)|\(บ้าน\)|\(online\)|พบปะ\s*:|online\s*:/gi, " ").trim())
+      .filter(Boolean);
+
+    for (const ent of entities) {
+      let hit = false;
+      if (ent.patterns && ent.patterns.length) {
+        for (const pat of ent.patterns) {
+          if (pat && textToScan.includes(pat)) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (!hit && ent.exactTokens && ent.exactTokens.length) {
+        for (const tok of tokens) {
+          if (ent.exactTokens.includes(tok)) {
+            hit = true;
+            break;
+          }
+        }
+      }
+      if (hit) addMatch(ent);
+    }
+
+    // Special disambiguation: bare "อดิศักดิ์" (without พ. / พลพวก / จูสี) -> คุณอดิศักดิ์ พ.
+    if (textToScan.includes("อดิศักดิ์") && !matchedIds.has("p_adisak_p") && !matchedIds.has("p_adisak_j")) {
+      const adisakP = entities.find(e => e.id === "p_adisak_p");
+      if (adisakP) addMatch(adisakP);
+    }
+
+    // Standalone "พร้อม" token -> คุณพร้อมพสุชา (พร้อม)
+    if (!matchedIds.has("p_prompasucha")) {
+      if (tokens.some(t => t === "พร้อม" || /^K\.\s*พร้อม$/i.test(t))) {
+        const prom = entities.find(e => e.id === "p_prompasucha");
+        if (prom) addMatch(prom);
+      }
+    }
+
+    // Standalone "บริหาร" or "บส" or "บห" token
+    for (const tok of tokens) {
+      if ((tok === "บริหาร" || tok === "บห") && !matchedIds.has("g_bh")) {
+        const bh = entities.find(e => e.id === "g_bh");
+        if (bh) addMatch(bh);
+      }
+      if ((tok === "บส" || tok.startsWith("บส ")) && !matchedIds.has("g_bs")) {
+        const bs = entities.find(e => e.id === "g_bs");
+        if (bs) addMatch(bs);
+      }
+      if ((tok === "คก" || tok.startsWith("คก ")) && !matchedIds.has("g_kk")) {
+        const kk = entities.find(e => e.id === "g_kk");
+        if (kk) addMatch(kk);
+      }
+    }
+
+    // Layer 2: Dynamic detection for any brand-new person added in future Google Sheet edits!
+    // Matches patterns like "K. สมชาย", "คุณสมชาย", "พี่เมย์", "น้องนนท์", "ผอ.สมชาย"
+    const personRegex = /(?:[Kk]\.\s*|คุณ\s*|ผอ\.\s*|พี่|น้อง)([ก-๙]{2,25}(?:\s+[ก-๙]\.)?)/g;
+    let m;
+    while ((m = personRegex.exec(textToScan)) !== null) {
+      const fullToken = cleanThai(m[0]).replace(/^[Kk]\.\s*/, "คุณ");
+      const coreName = cleanThai(m[1]);
+      // Skip if already covered by a matched entity
+      const alreadyCovered = entities.some(e =>
+        e.label.includes(coreName) ||
+        (e.patterns || []).some(p => p.includes(coreName) || coreName.includes(p))
+      );
+      if (!alreadyCovered && coreName.length >= 2 && !/สนใจ|ส่วนงาน|บริหาร/.test(coreName)) {
+        const dynId = "dyn_" + coreName;
+        if (!state.dynamicEntities.has(dynId)) {
+          state.dynamicEntities.set(dynId, {
+            id: dynId,
+            label: fullToken,
+            type: "person",
+            color: hashColor(fullToken),
+            patterns: [coreName]
+          });
+        }
+        addMatch(state.dynamicEntities.get(dynId));
+      }
+    }
+
+    if (matched.length === 0) {
+      // Fallback: keep raw label as group/other so nothing is ever invisible
+      const shortLbl = cleaned.split("\n")[0].slice(0, 28);
+      return [{ id: "g_other", label: shortLbl || "อื่นๆ", type: "group", color: "#64748b" }];
+    }
+    return matched;
+  }
+
+  // Detect the 3 hidden template rows copied from ต.ค.69 into ธค.69..ตค.69
+  function isHiddenOct69TemplateRow(ym, rowIndex0, dayStr, descStr, noteStr) {
+    if (ym === "2026-10") return false;
+    if (dayStr.trim() !== "19") return false;
+    if (
+      descStr.includes("ประชุมคณะทำงานบริหารแผนด้านการบริหารทรัพยากรบุคคล") &&
+      descStr.includes("ครั้งที่ 1/2569")
+    ) return true;
+    if (descStr === "กลุ่มงาน คก ขอเข้าพบฯ") return true;
+    if (
+      descStr.includes("ตรวจสอบรายงานการประชุมหารือชี้แจงตัวชี้วัด") &&
+      noteStr.includes("1877")
+    ) return true;
+    return false;
+  }
+
+  function parseDayRange(dayRaw, maxDayInMonth) {
+    const s = thaiDigitsToArabic(cleanThai(dayRaw));
+    if (!s) return null;
+    // Examples: "19", "4-5", "28 - 30", "9 - 22", "6\n(ส่งแล้ว)", "6\nเลื่อนจาก 28"
+    const rangeMatch = s.match(/^(\d{1,2})\s*[-–—]\s*(\d{1,2})/);
+    if (rangeMatch) {
+      let d1 = parseInt(rangeMatch[1], 10);
+      let d2 = parseInt(rangeMatch[2], 10);
+      if (d1 >= 1 && d1 <= maxDayInMonth) {
+        d2 = Math.min(Math.max(d2, d1), maxDayInMonth);
+        return { startDay: d1, endDay: d2, noteInDay: s.slice(rangeMatch[0].length).trim() };
+      }
+    }
+    const singleMatch = s.match(/^(\d{1,2})\b/);
+    if (singleMatch) {
+      const d = parseInt(singleMatch[1], 10);
+      if (d >= 1 && d <= maxDayInMonth) {
+        return { startDay: d, endDay: d, noteInDay: s.slice(singleMatch[0].length).trim() };
+      }
+    }
+    return null;
+  }
+
+  function classifyEvent(timeStr, descStr, dayNoteStr, remarkStr) {
+    const combined = `${timeStr} ${dayNoteStr} ${remarkStr}`;
+    const isLeave = /ลาพักผ่อน|ลากิจ|ลาป่วย|วันลา/.test(timeStr) || (/^-\s*ลา/.test(timeStr)) || (!descStr && /ลาพักผ่อน|ลากิจ|ลาป่วย/.test(combined));
+    if (isLeave) return { category: "leave", categoryLabel: "วันลา", isDone: false };
+
+    const isDone = /ส่งแล้ว|ดำเนินการแล้ว|ลงทะเบียนแล้ว|ตอบแบบตอบรับแล้ว|เสร็จแล้ว/.test(combined);
+    const isDeadline = /กำหนดส่งงาน|หมดเขต/.test(timeStr) || /"หมดเขต"/.test(descStr);
+
+    if (isDone) {
+      return {
+        category: "done",
+        categoryLabel: isDeadline ? "กำหนดส่งงาน (ส่งแล้ว)" : "ดำเนินการแล้ว",
+        isDone: true,
+        wasDeadline: isDeadline
+      };
+    }
+    if (isDeadline) {
+      return { category: "deadline", categoryLabel: "กำหนดส่งงาน", isDone: false };
+    }
+    return { category: "meeting", categoryLabel: "ประชุม / นัดหมาย", isDone: false };
+  }
+
+  function extractSortMinutes(timeStr, category) {
+    if (category === "leave") return 0;
+    const s = thaiDigitsToArabic(timeStr);
+    const m = s.match(/(\d{1,2})[.:](\d{2})/);
+    if (m) {
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+    if (category === "deadline") return 23 * 60;
+    return 12 * 60;
+  }
+
+  function parseRowsForMonth(ym, rows) {
+    if (!rows || !rows.length) return [];
+    const [yearNum, monthNum] = ym.split("-").map(Number);
+    const maxDay = new Date(yearNum, monthNum, 0).getDate();
+    const events = [];
+    let lastValidDay = 1;
+
+    for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+      const r = rows[rIdx] || [];
+      // Detect column offset: normally Col B (idx 1) = ผู้รับผิดชอบ, Col C (idx 2) = วัน
+      const colB = cleanThai(r[1] || "");
+      const colC = cleanThai(r[2] || "");
+      const colD = cleanThai(r[3] || "");
+      const colE = cleanThai(r[4] || "");
+      const colF = cleanThai(r[5] || "");
+      const colG = cleanThai(r[6] || "");
+      const colH = cleanThai(r[7] || "");
+
+      // Skip empty or header rows
+      if (!colB && !colC && !colD && !colE) continue;
+      if (colB === "ผู้รับผิดชอบ" || colC === "วัน") continue;
+
+      const remarkCombined = [colG, colH].filter(Boolean).join(" · ");
+      if (isHiddenOct69TemplateRow(ym, rIdx, colC, colE, remarkCombined)) {
+        continue;
+      }
+
+      let dayInfo = parseDayRange(colC, maxDay);
+      // Fallback if GViz JSONP nulled out a mixed-type text range in Col C, while row clearly has an event
+      if (!dayInfo && !colC && (colD || colE)) {
+        dayInfo = { startDay: lastValidDay, endDay: lastValidDay, noteInDay: "(ตรวจสอบช่วงวันในชีต)" };
+      }
+      if (!dayInfo) continue;
+      lastValidDay = dayInfo.startDay;
+
+      const cls = classifyEvent(colD, colE, dayInfo.noteInDay, remarkCombined);
+      const assignees = extractAssignees(colB);
+
+      // Build concise title & full description
+      let title = colE;
+      if (!title && cls.category === "leave") {
+        title = `${colD.replace(/^[-–\s]+|[-–\s]+$/g, "") || "ลาพักผ่อน"}`;
+      }
+      if (!title) title = colD || "(ไม่มีรายละเอียด)";
+
+      const cleanTime = thaiDigitsToArabic(colD).replace(/\s*\n\s*/g, " ").trim();
+
+      events.push({
+        id: `${ym}_r${rIdx}`,
+        ym,
+        rowNumber: rIdx + 1,
+        startDay: dayInfo.startDay,
+        endDay: dayInfo.endDay,
+        dayRaw: colC || String(dayInfo.startDay),
+        dayNote: dayInfo.noteInDay,
+        timeDisplay: cleanTime || (cls.category === "leave" ? "ทั้งวัน" : "ไม่ระบุเวลา"),
+        sortMinutes: extractSortMinutes(cleanTime, cls.category),
+        title,
+        location: colF,
+        remark: remarkCombined,
+        rawAssignee: colB,
+        assignees,
+        category: cls.category,
+        categoryLabel: cls.categoryLabel,
+        isDone: cls.isDone
+      });
+    }
+
+    events.sort((a, b) => (a.startDay - b.startDay) || (a.sortMinutes - b.sortMinutes));
+    return events;
+  }
+
+  function rebuildAllParsedEvents() {
+    state.eventsByYM = {};
+    for (const [ym, rows] of Object.entries(state.rawRowsByYM)) {
+      state.eventsByYM[ym] = parseRowsForMonth(ym, rows);
+    }
+  }
+
+  // ============================================================================
+  // 5. LIVE GOOGLE SHEET SYNC (Dual Transport: CSV Export + JSONP GViz Fallback)
+  // ============================================================================
+  function parseCSV(text) {
+    const rows = [];
+    let row = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          cur += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          cur += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(cur);
+          cur = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+          i++;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(cur);
+          rows.push(row);
+          row = [];
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+    }
+    if (cur.length > 0 || row.length > 0) {
+      row.push(cur);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function gvizJsonp(paramsObj, timeoutMs = 7000) {
+    return new Promise((resolve, reject) => {
+      const cbName = "__gpr_gviz_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      const script = document.createElement("script");
+      let timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("GViz JSONP timeout"));
+      }, timeoutMs);
+
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[cbName] = function(resp) {
+        cleanup();
+        if (!resp || resp.status === "error") {
+          reject(new Error("GViz returned error"));
+          return;
+        }
+        resolve(resp);
+      };
+
+      script.onerror = function() {
+        cleanup();
+        reject(new Error("GViz script load failed (check Sheet link sharing)"));
+      };
+
+      const qs = new URLSearchParams({
+        ...paramsObj,
+        headers: "0",
+        tqx: `responseHandler:${cbName}`
+      });
+      script.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.sheetId)}/gviz/tq?${qs.toString()}&_ts=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  function gvizTableToRows(table, fallbackSnapshotRows) {
+    if (!table || !table.rows) return [];
+    return table.rows.map((rObj, rIdx) => {
+      const cells = (rObj && rObj.c) ? rObj.c : [];
+      const rowArr = cells.map(cell => {
+        if (!cell) return "";
+        if (cell.f != null && String(cell.f).trim() !== "") return String(cell.f);
+        if (cell.v != null) return String(cell.v);
+        return "";
+      });
+      // Recover mixed-type day range string (e.g. "4-5") if GViz nulled Col C on an unchanged row
+      if (!rowArr[2] && fallbackSnapshotRows && fallbackSnapshotRows.length) {
+        const bClean = cleanThai(rowArr[1] || "");
+        const dClean = cleanThai(rowArr[3] || "");
+        const eClean = cleanThai(rowArr[4] || "");
+        if (bClean || dClean || eClean) {
+          const matchSnap = fallbackSnapshotRows.find(sr =>
+            cleanThai(sr[1] || "") === bClean &&
+            cleanThai(sr[3] || "") === dClean &&
+            cleanThai(sr[4] || "") === eClean &&
+            sr[2]
+          );
+          if (matchSnap) rowArr[2] = matchSnap[2];
+        }
+      }
+      return rowArr;
+    });
+  }
+
+  async function tryFetchCsvByGid(gid) {
+    // Works when hosted on http/https or when CORS is allowed
+    const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.sheetId)}/export?format=csv&gid=${gid}&_ts=${Date.now()}`;
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, credentials: "omit", cache: "no-store" });
+      clearTimeout(t);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("text/html")) throw new Error("Auth redirect HTML");
+      const txt = await res.text();
+      if (txt.trim().startsWith("<!DOCTYPE") || txt.trim().startsWith("<html")) {
+        throw new Error("Login page returned");
+      }
+      return parseCSV(txt);
+    } catch (err) {
+      clearTimeout(t);
+      throw err;
+    }
+  }
+
+  function candidateTabNamesForYM(ym) {
+    const [y, m] = ym.split("-").map(Number);
+    const beYear = y + 543;
+    const yy = String(beYear).slice(-2);
+    const idx = m - 1;
+    // Order from most common in "คิวงาน กพร." to least common
+    return [
+      `${THAI_MONTHS_ABBR_1DOT[idx]}${yy}`,    // e.g. พค.70, ธค.69, เมย.70
+      `${THAI_MONTHS_ABBR_DOT[idx]}${yy}`,     // e.g. พ.ค.70, มี.ค.70, ต.ค.69
+      `${THAI_MONTHS_ABBR_NODOT[idx]}${yy}`,   // e.g. พค70, มค70
+      `${THAI_MONTHS_ABBR_DOT[idx]} ${yy}`,    // e.g. พ.ค. 70
+      `${THAI_MONTHS_ABBR_1DOT[idx]} ${yy}`,   // e.g. พค. 70
+      `${THAI_MONTHS_FULL[idx]} ${yy}`,        // e.g. พฤษภาคม 70
+      `${THAI_MONTHS_ABBR_DOT[idx]}${beYear}`  // e.g. พ.ค.2570
+    ];
+  }
+
+  async function ensureFallbackSig() {
+    if (state.fallbackSig) return state.fallbackSig;
+    const probeResp = await gvizJsonp({ sheet: "__GPR_NON_EXISTENT_TAB_PROBE__" });
+    state.fallbackSig = probeResp.sig || "__NO_SIG__";
+    return state.fallbackSig;
+  }
+
+  async function syncMonthLive(ym) {
+    const known = state.tabInfoByYM[ym];
+    const snapRows = state.rawRowsByYM[ym] || [];
+
+    // Case 1: Known GID exists
+    if (known && known.gid != null) {
+      // Try native CSV first (preserves mixed types 100%), then JSONP fallback (works on file://)
+      try {
+        const csvRows = await tryFetchCsvByGid(known.gid);
+        const nonEmpty = csvRows.filter(r => r.some(c => String(c).trim() !== ""));
+        state.rawRowsByYM[ym] = nonEmpty;
+        known.source = "live";
+        return true;
+      } catch (_) {
+        const resp = await gvizJsonp({ gid: String(known.gid) });
+        const rows = gvizTableToRows(resp.table, snapRows).filter(r => r.some(c => String(c).trim() !== ""));
+        state.rawRowsByYM[ym] = rows;
+        known.source = "live";
+        return true;
+      }
+    }
+
+    // Case 2: Future/New Month Tab -> Auto-discover by probing Thai month tab names!
+    const fbSig = await ensureFallbackSig();
+    const candidates = candidateTabNamesForYM(ym);
+    for (const tabName of candidates) {
+      try {
+        const resp = await gvizJsonp({ sheet: tabName }, 5000);
+        if (resp && resp.sig && resp.sig !== fbSig) {
+          const rows = gvizTableToRows(resp.table, snapRows).filter(r => r.some(c => String(c).trim() !== ""));
+          state.rawRowsByYM[ym] = rows;
+          state.tabInfoByYM[ym] = { gid: null, title: tabName, note: "ตรวจพบแท็บใหม่อัตโนมัติ", source: "live" };
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  let toastTimer = null;
+  function showSyncToast(msg) {
+    const el = document.getElementById("syncToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  async function syncAllActiveData(isManualClick = false) {
+    const btnSync = document.getElementById("btnSyncNow");
+    const btnLbl = document.getElementById("btnSyncLabel");
+    if (btnSync) {
+      btnSync.classList.add("is-syncing");
+      btnSync.disabled = true;
+    }
+    if (btnLbl) btnLbl.textContent = "กำลังซิงก์...";
+    updateSyncBadge("loading", "กำลังดึงข้อมูลล่าสุดจาก Google Sheet...");
+    let anyLiveSuccess = false;
+
+    try {
+      // 1. Sync currently viewed month immediately for instant feedback
+      const okCurrent = await syncMonthLive(state.currentYM);
+      if (okCurrent) anyLiveSuccess = true;
+      rebuildAllParsedEvents();
+      renderAll();
+
+      // 2. Sync all other known tabs in parallel batches
+      const otherYMs = Object.keys(state.tabInfoByYM).filter(ym => ym !== state.currentYM);
+      const results = await Promise.allSettled(otherYMs.map(ym => syncMonthLive(ym)));
+      if (results.some(r => r.status === "fulfilled" && r.value === true)) {
+        anyLiveSuccess = true;
+      }
+
+      if (anyLiveSuccess) {
+        state.lastSyncTime = new Date();
+        try {
+          localStorage.setItem("gpr_cal_cached_rows_v1", JSON.stringify(state.rawRowsByYM));
+        } catch (_) {}
+        const timeStr = state.lastSyncTime.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        updateSyncBadge("live", `ซิงก์ล่าสุด ${timeStr} น.`);
+        if (isManualClick) {
+          const cnt = (state.eventsByYM[state.currentYM] || []).length;
+          showSyncToast(`✅ รีเฟรชข้อมูลจาก Google Sheet เรียบร้อยแล้ว (${timeStr} น. · เดือนนี้ ${cnt} รายการ)`);
+        }
+      } else {
+        try {
+          await ensureFallbackSig();
+          state.lastSyncTime = new Date();
+          const timeStr = state.lastSyncTime.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          updateSyncBadge("live", `ซิงก์ล่าสุด ${timeStr} น.`);
+          if (isManualClick) showSyncToast(`✅ เชื่อมต่อ Google Sheet สำเร็จ (${timeStr} น.)`);
+        } catch (_) {
+          updateSyncBadge("cache", "ข้อมูลแคช (ผู้ดูแลต้องเปิดสิทธิ์ชีตเป็น 'ทุกคนที่มีลิงก์อ่านได้')");
+          if (isManualClick) showSyncToast(`⚠️ ดึงข้อมูลสดไม่ได้ — กรุณาตรวจสอบว่าตั้งค่าแชร์ชีตเป็น 'ทุกคนที่มีลิงก์อ่านได้'`);
+        }
+      }
+    } catch (_) {
+      updateSyncBadge("cache", "ข้อมูลแคช (ตรวจสอบอินเทอร์เน็ต/สิทธิ์การอ่านชีต)");
+      if (isManualClick) showSyncToast(`⚠️ ไม่สามารถเชื่อมต่อ Google Sheet ได้ในขณะนี้`);
+    } finally {
+      if (btnSync) {
+        btnSync.classList.remove("is-syncing");
+        btnSync.disabled = false;
+      }
+      if (btnLbl) btnLbl.textContent = "รีเฟรชข้อมูล (Sync)";
+    }
+
+    rebuildAllParsedEvents();
+    renderAll();
+  }
+
+  function updateSyncBadge(mode, text) {
+    state.syncMode = mode;
+    const dot = document.getElementById("syncDot");
+    const lbl = document.getElementById("syncText");
+    dot.className = "sync-dot " + mode;
+    lbl.textContent = text;
+  }
+
+  // ============================================================================
+  // 6. FILTERING LOGIC
+  // ============================================================================
+  function eventMatchesPerson(ev, personId) {
+    if (!personId || personId === "ALL") return true;
+    const direct = ev.assignees.some(a => a.id === personId);
+    if (direct) return true;
+    if (state.includeAllStaff && (personId.startsWith("p_") || personId.startsWith("dyn_"))) {
+      if (ev.assignees.some(a => a.id === "g_all")) return true;
+    }
+    return false;
+  }
+
+  function getFilteredEventsForMonth(ym) {
+    const all = state.eventsByYM[ym] || [];
+    const kw = cleanThai(state.keywordSearch).toLowerCase();
+
+    return all.filter(ev => {
+      if (!state.showDone && ev.isDone) return false;
+      if (state.selectedCategory !== "ALL" && ev.category !== state.selectedCategory) return false;
+      if (!eventMatchesPerson(ev, state.selectedPerson)) return false;
+      if (kw) {
+        const hay = `${ev.title} ${ev.location} ${ev.remark} ${ev.rawAssignee} ${ev.timeDisplay}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+  }
+
+  // ============================================================================
+  // 7. UI RENDERING
+  // ============================================================================
+  function formatThaiMonthYear(ym) {
+    const [y, m] = ym.split("-").map(Number);
+    return `${THAI_MONTHS_FULL[m - 1]} ${y + 543}`;
+  }
+
+  function formatThaiFullDate(ym, day) {
+    const [y, m] = ym.split("-").map(Number);
+    const dObj = new Date(y, m - 1, day);
+    const weekdays = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
+    return `${weekdays[dObj.getDay()]}ที่ ${day} ${THAI_MONTHS_FULL[m - 1]} พ.ศ. ${y + 543}`;
+  }
+
+  function getSheetEditUrl(ym) {
+    const info = state.tabInfoByYM[ym];
+    const base = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(state.sheetId)}/edit`;
+    if (info && info.gid != null) return `${base}#gid=${info.gid}`;
+    return base;
+  }
+
+  function linkifyEscapedText(text) {
+    const escaped = String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped.replace(/(https?:\/\/[^\s<")]+)/g, url => {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${url}</a>`;
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getInitials(label) {
+    const clean = label.replace(/^(ผอ\.|คุณ|พี่|น้อง|กลุ่มงาน|ฝ่าย)\s*/, "").trim();
+    return clean.slice(0, 2) || "กพ";
+  }
+
+  function renderTopLinksAndHeader() {
+    document.getElementById("currentMonthLabel").textContent = formatThaiMonthYear(state.currentYM);
+    const sheetUrl = getSheetEditUrl(state.currentYM);
+    document.getElementById("btnOpenSheet").href = sheetUrl;
+
+    const info = state.tabInfoByYM[state.currentYM];
+    const badge = document.getElementById("tabSourceBadge");
+    if (info) {
+      badge.textContent = info.note ? `แท็บ: ${info.title} (${info.note})` : `แท็บ: ${info.title}`;
+    } else {
+      const suggestions = candidateTabNamesForYM(state.currentYM).slice(0, 2).join(" หรือ ");
+      badge.textContent = `ยังไม่มีแท็บเดือนนี้ (สร้างแท็บ "${suggestions}" ในชีตได้ทันที)`;
+    }
+
+    // Render quick fiscal year month strip (ต.ค.69 -> ต.ค.70 + active month if outside)
+    const stripMonths = [
+      "2026-10", "2026-11", "2026-12",
+      "2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06",
+      "2027-07", "2027-08", "2027-09", "2027-10"
+    ];
+    if (!stripMonths.includes(state.currentYM)) stripMonths.push(state.currentYM);
+    stripMonths.sort();
+
+    const stripEl = document.getElementById("monthStrip");
+    stripEl.innerHTML = stripMonths.map(ym => {
+      const [y, m] = ym.split("-").map(Number);
+      const shortLbl = `${THAI_MONTHS_ABBR_DOT[m - 1]}${String(y + 543).slice(-2)}`;
+      const hasData = (state.eventsByYM[ym] && state.eventsByYM[ym].length > 0);
+      const activeCls = ym === state.currentYM ? "active" : "";
+      const dataCls = hasData ? "has-data" : "";
+      return `<button type="button" class="month-pill ${activeCls} ${dataCls}" data-ym="${ym}">${shortLbl}</button>`;
+    }).join("");
+
+    stripEl.querySelectorAll(".month-pill").forEach(btn => {
+      btn.addEventListener("click", () => switchMonth(btn.dataset.ym));
+    });
+  }
+
+  function renderPersonSidebar() {
+    const monthEvents = (state.eventsByYM[state.currentYM] || []).filter(ev => state.showDone || !ev.isDone);
+    const allMonthCount = monthEvents.length;
+    const entities = getActiveEntities();
+
+    // Count events in current month & across all loaded months
+    const monthCounts = {};
+    const totalCounts = {};
+
+    for (const ent of entities) {
+      monthCounts[ent.id] = 0;
+      totalCounts[ent.id] = 0;
+    }
+    monthCounts["g_unassigned"] = 0;
+    totalCounts["g_unassigned"] = 0;
+
+    for (const ev of monthEvents) {
+      for (const a of ev.assignees) {
+        monthCounts[a.id] = (monthCounts[a.id] || 0) + 1;
+      }
+    }
+    for (const evList of Object.values(state.eventsByYM)) {
+      for (const ev of evList) {
+        if (!state.showDone && ev.isDone) continue;
+        for (const a of ev.assignees) {
+          totalCounts[a.id] = (totalCounts[a.id] || 0) + 1;
+        }
+      }
+    }
+
+    const q = cleanThai(state.personSearch).toLowerCase();
+    const peopleList = entities
+      .filter(e => e.type === "person")
+      .filter(e => !q || e.label.toLowerCase().includes(q) || (e.hint || "").toLowerCase().includes(q))
+      .sort((a, b) => {
+        if (a.id === "p_ornkasemsilp") return -1;
+        if (b.id === "p_ornkasemsilp") return 1;
+        const diff = (monthCounts[b.id] || 0) - (monthCounts[a.id] || 0);
+        if (diff !== 0) return diff;
+        return (totalCounts[b.id] || 0) - (totalCounts[a.id] || 0);
+      });
+
+    const groupList = [
+      ...entities.filter(e => e.type === "group" || e.type === "all_staff"),
+      { id: "g_unassigned", label: "ยังไม่ระบุผู้รับผิดชอบ", type: "unassigned", color: "#94a3b8" }
+    ].filter(e => !q || e.label.toLowerCase().includes(q));
+
+    let html = "";
+    // "All" item
+    html += `
+      <button type="button" class="person-item ${state.selectedPerson === "ALL" ? "active" : ""}" data-pid="ALL">
+        <div class="person-left">
+          <div class="avatar" style="background:var(--navy)">ทุก</div>
+          <div class="person-name-wrap">
+            <span class="person-name">แสดงทุกคน (ทั้งหมด)</span>
+            <span class="person-alias-hint">คิวงานรวมทั้ง กพร.</span>
+          </div>
+        </div>
+        <span class="count-pill">${allMonthCount}</span>
+      </button>
+    `;
+
+    html += `<div class="person-section-label"><span>บุคลากรรายบุคคล (${peopleList.length})</span><span>เดือนนี้</span></div>`;
+    for (const p of peopleList) {
+      const mCnt = monthCounts[p.id] || 0;
+      const tCnt = totalCounts[p.id] || 0;
+      const active = state.selectedPerson === p.id ? "active" : "";
+      const zeroCls = mCnt === 0 ? "zero-month" : "";
+      const hintText = p.hint ? `รวม: ${p.hint}` : (tCnt > 0 ? `สะสมทุกเดือน ${tCnt} งาน` : "");
+      html += `
+        <button type="button" class="person-item ${active} ${zeroCls}" data-pid="${escapeHtml(p.id)}">
+          <div class="person-left">
+            <div class="avatar" style="background:${p.color}">${escapeHtml(getInitials(p.label))}</div>
+            <div class="person-name-wrap">
+              <span class="person-name">${escapeHtml(p.label)}</span>
+              ${hintText ? `<span class="person-alias-hint">${escapeHtml(hintText)}</span>` : ""}
+            </div>
+          </div>
+          <span class="count-pill" title="เดือนนี้ ${mCnt} รายการ / ทั้งหมด ${tCnt} รายการ">${mCnt}</span>
+        </button>
+      `;
+    }
+
+    html += `<div class="person-section-label"><span>กลุ่มงาน / ส่วนรวม</span><span>เดือนนี้</span></div>`;
+    for (const g of groupList) {
+      const mCnt = monthCounts[g.id] || 0;
+      const active = state.selectedPerson === g.id ? "active" : "";
+      const zeroCls = mCnt === 0 ? "zero-month" : "";
+      html += `
+        <button type="button" class="person-item ${active} ${zeroCls}" data-pid="${escapeHtml(g.id)}">
+          <div class="person-left">
+            <div class="avatar" style="background:${g.color}">${escapeHtml(getInitials(g.label))}</div>
+            <div class="person-name-wrap">
+              <span class="person-name">${escapeHtml(g.label)}</span>
+            </div>
+          </div>
+          <span class="count-pill">${mCnt}</span>
+        </button>
+      `;
+    }
+
+    const container = document.getElementById("personListContainer");
+    container.innerHTML = html;
+    container.querySelectorAll(".person-item").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectPerson(btn.dataset.pid);
+        document.getElementById("personSidebar").classList.remove("mobile-open");
+        document.getElementById("btnCloseMobileSidebar").style.display = "none";
+      });
+    });
+
+    // Populate Mobile Select Dropdown
+    const mobileSel = document.getElementById("mobilePersonSelect");
+    let optHtml = `<option value="ALL">👥 แสดงทุกคน (${allMonthCount})</option>`;
+    optHtml += `<optgroup label="บุคลากรรายบุคคล">`;
+    for (const p of peopleList) {
+      const mCnt = monthCounts[p.id] || 0;
+      optHtml += `<option value="${escapeHtml(p.id)}" ${state.selectedPerson === p.id ? "selected" : ""}>👤 ${escapeHtml(p.label)} (${mCnt})</option>`;
+    }
+    optHtml += `</optgroup><optgroup label="กลุ่มงาน / ส่วนรวม">`;
+    for (const g of groupList) {
+      const mCnt = monthCounts[g.id] || 0;
+      optHtml += `<option value="${escapeHtml(g.id)}" ${state.selectedPerson === g.id ? "selected" : ""}>🏢 ${escapeHtml(g.label)} (${mCnt})</option>`;
+    }
+    optHtml += `</optgroup>`;
+    mobileSel.innerHTML = optHtml;
+    mobileSel.value = state.selectedPerson;
+
+    // Populate datalist for alias modal
+    const dl = document.getElementById("canonicalPersonDatalist");
+    dl.innerHTML = entities.filter(e => e.type === "person").map(e => `<option value="${escapeHtml(e.label)}"></option>`).join("");
+  }
+
+  function renderActivePersonBanner(filteredEvents) {
+    const banner = document.getElementById("activePersonBanner");
+    if (state.selectedPerson === "ALL") {
+      banner.style.display = "none";
+      return;
+    }
+    const allEnts = [
+      ...getActiveEntities(),
+      { id: "g_unassigned", label: "ยังไม่ระบุผู้รับผิดชอบ" }
+    ];
+    const ent = allEnts.find(e => e.id === state.selectedPerson);
+    const name = ent ? ent.label : state.selectedPerson;
+
+    const cMeet = filteredEvents.filter(e => e.category === "meeting").length;
+    const cDead = filteredEvents.filter(e => e.category === "deadline").length;
+    const cLeave = filteredEvents.filter(e => e.category === "leave").length;
+    const cDone = filteredEvents.filter(e => e.category === "done").length;
+
+    document.getElementById("bannerPersonName").textContent =
+      `👤 คิวงานของ ${name} (${formatThaiMonthYear(state.currentYM)}: ${filteredEvents.length} รายการ)`;
+
+    document.getElementById("bannerPersonStats").innerHTML = `
+      <span class="stat-chip" style="background:var(--c-meeting-bg);color:var(--c-meeting-fg);border-color:var(--c-meeting-bd)">ประชุม/นัด ${cMeet}</span>
+      <span class="stat-chip" style="background:var(--c-deadline-bg);color:var(--c-deadline-fg);border-color:var(--c-deadline-bd)">ส่งงาน ${cDead}</span>
+      <span class="stat-chip" style="background:var(--c-leave-bg);color:var(--c-leave-fg);border-color:var(--c-leave-bd)">วันลา ${cLeave}</span>
+      <span class="stat-chip" style="background:var(--c-done-bg);color:var(--c-done-fg);border-color:var(--c-done-bd)">เสร็จแล้ว ${cDone}</span>
+    `;
+    banner.style.display = "flex";
+  }
+
+  function renderMonthCalendar(filteredEvents) {
+    const [year, month] = state.currentYM.split("-").map(Number);
+    const firstDayDow = new Date(year, month - 1, 1).getDay(); // 0=Sun
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const prevMonthDays = new Date(year, month - 1, 0).getDate();
+
+    const tNow = new Date();
+    const isCurrentRealMonth = (tNow.getFullYear() === year && (tNow.getMonth() + 1) === month);
+    const todayDate = tNow.getDate();
+
+    // Map day -> events spanning that day
+    const byDay = {};
+    for (let d = 1; d <= daysInMonth; d++) byDay[d] = [];
+    for (const ev of filteredEvents) {
+      for (let d = ev.startDay; d <= ev.endDay; d++) {
+        if (byDay[d]) byDay[d].push(ev);
+      }
+    }
+
+    const totalCells = Math.ceil((firstDayDow + daysInMonth) / 7) * 7;
+    let html = "";
+
+    for (let i = 0; i < totalCells; i++) {
+      const dayNum = i - firstDayDow + 1;
+      const dow = i % 7;
+      const isWeekend = (dow === 0 || dow === 6);
+
+      if (dayNum < 1) {
+        const pDay = prevMonthDays + dayNum;
+        html += `<div class="cal-cell other-month"><div class="cell-header"><span class="day-num">${pDay}</span></div></div>`;
+      } else if (dayNum > daysInMonth) {
+        const nDay = dayNum - daysInMonth;
+        html += `<div class="cal-cell other-month"><div class="cell-header"><span class="day-num">${nDay}</span></div></div>`;
+      } else {
+        const dayEvs = byDay[dayNum] || [];
+        const isToday = isCurrentRealMonth && dayNum === todayDate;
+        const isSelected = state.selectedDay === dayNum;
+        const classes = [
+          "cal-cell",
+          isWeekend ? "weekend" : "",
+          isToday ? "today" : "",
+          isSelected ? "selected-day" : ""
+        ].filter(Boolean).join(" ");
+
+        const MAX_SHOW = 3;
+        const visibleEvs = dayEvs.slice(0, MAX_SHOW);
+        const hiddenCount = dayEvs.length - visibleEvs.length;
+
+        let chipsHtml = visibleEvs.map(ev => {
+          let shortTime = "";
+          if (ev.category === "meeting" && /\d/.test(ev.timeDisplay)) {
+            const tm = ev.timeDisplay.match(/\d{1,2}[.:]\d{2}/);
+            if (tm) shortTime = tm[0] + " ";
+          } else if (ev.category === "deadline") {
+            shortTime = "ส่งงาน · ";
+          } else if (ev.category === "done") {
+            shortTime = "✓ ";
+          } else if (ev.category === "leave") {
+            shortTime = "ลา · ";
+          }
+
+          // Show first matched assignee or title
+          const whoShort = ev.assignees[0] && ev.assignees[0].id !== "g_unassigned"
+            ? `[${ev.assignees[0].label.replace(/^คุณ/, "")}] `
+            : "";
+          const labelText = (ev.category === "leave")
+            ? `${whoShort}${ev.title}`
+            : `${ (state.selectedPerson === "ALL" && whoShort) ? whoShort : "" }${ev.title.replace(/\s+/g, " ")}`;
+
+          return `<button type="button" class="ev-chip cat-${ev.category}" data-evid="${escapeHtml(ev.id)}" title="${escapeHtml(ev.timeDisplay + ' — ' + ev.title)}"><span class="ev-time">${escapeHtml(shortTime)}</span>${escapeHtml(labelText)}</button>`;
+        }).join("");
+
+        if (hiddenCount > 0) {
+          chipsHtml += `<button type="button" class="more-events-btn" data-more-day="${dayNum}">+ ดูอีก ${hiddenCount} รายการ</button>`;
+        }
+
+        html += `
+          <div class="${classes}" data-day="${dayNum}">
+            <div class="cell-header">
+              <span class="day-num">${dayNum}</span>
+              ${dayEvs.length > 0 ? `<span class="day-count-hint">${dayEvs.length} งาน</span>` : ""}
+            </div>
+            ${chipsHtml}
+          </div>
+        `;
+      }
+    }
+
+    const grid = document.getElementById("calendarGrid");
+    grid.innerHTML = html;
+
+    grid.querySelectorAll(".cal-cell[data-day]").forEach(cell => {
+      cell.addEventListener("click", () => {
+        state.selectedDay = parseInt(cell.dataset.day, 10);
+        renderMonthCalendar(filteredEvents);
+        renderSelectedDayPanel(filteredEvents);
+      });
+    });
+
+    grid.querySelectorAll(".ev-chip[data-evid]").forEach(chip => {
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openEventModal(chip.dataset.evid);
+      });
+    });
+
+    grid.querySelectorAll(".more-events-btn[data-more-day]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.selectedDay = parseInt(btn.dataset.moreDay, 10);
+        renderMonthCalendar(filteredEvents);
+        renderSelectedDayPanel(filteredEvents);
+        document.getElementById("selectedDayPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
+
+    renderSelectedDayPanel(filteredEvents);
+  }
+
+  function renderEventCardHtml(ev) {
+    const assigneeHtml = ev.assignees.map(a => {
+      const matchedCls = (state.selectedPerson === a.id) ? "matched" : "";
+      return `<span class="assignee-chip ${matchedCls}" data-filter-pid="${escapeHtml(a.id)}" title="คลิกเพื่อกรองเฉพาะ ${escapeHtml(a.label)}">👤 ${escapeHtml(a.label)}</span>`;
+    }).join("");
+
+    const rangeBadge = (ev.startDay !== ev.endDay)
+      ? `<span class="event-docno">วันที่ ${ev.startDay}–${ev.endDay}</span>`
+      : "";
+
+    return `
+      <div class="event-card" data-evid="${escapeHtml(ev.id)}">
+        <div class="event-meta-col">
+          <span class="cat-badge cat-${ev.category}">${escapeHtml(ev.categoryLabel)}</span>
+          <span class="event-time-label">${escapeHtml(ev.timeDisplay)}</span>
+          ${rangeBadge}
+          ${ev.remark ? `<span class="event-docno" title="หมายเหตุ / เลขรับ">📌 ${escapeHtml(ev.remark)}</span>` : ""}
+        </div>
+        <div class="event-body-col">
+          <div class="event-title">${linkifyEscapedText(ev.title)}</div>
+          ${ev.location ? `<div class="event-loc"><span>📍</span><span>${linkifyEscapedText(ev.location.replace(/\n+/g, " "))}</span></div>` : ""}
+          <div class="assignee-chips">${assigneeHtml}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function wireEventCards(container) {
+    container.querySelectorAll(".event-card[data-evid]").forEach(card => {
+      card.addEventListener("click", () => openEventModal(card.dataset.evid));
+    });
+    container.querySelectorAll(".assignee-chip[data-filter-pid]").forEach(chip => {
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectPerson(chip.dataset.filterPid);
+      });
+    });
+  }
+
+  function renderSelectedDayPanel(filteredEvents) {
+    const [year, month] = state.currentYM.split("-").map(Number);
+    const maxDay = new Date(year, month, 0).getDate();
+    if (state.selectedDay > maxDay) state.selectedDay = 1;
+
+    const d = state.selectedDay;
+    document.getElementById("selectedDayTitle").textContent =
+      `📌 คิวงาน${formatThaiFullDate(state.currentYM, d)}`;
+
+    const dayEvs = filteredEvents.filter(ev => d >= ev.startDay && d <= ev.endDay);
+    const box = document.getElementById("selectedDayEvents");
+    if (dayEvs.length === 0) {
+      box.innerHTML = `<div style="padding:18px; text-align:center; color:var(--text-soft); font-size:0.9rem;">ไม่มีกำหนดนัดหมายในวันนี้ (ตามตัวกรองที่เลือก)</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="agenda-items">${dayEvs.map(renderEventCardHtml).join("")}</div>`;
+    wireEventCards(box);
+  }
+
+  function renderAgendaListView(filteredEvents) {
+    const container = document.getElementById("agendaListContainer");
+    if (filteredEvents.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div style="font-size:2rem; margin-bottom:8px;">📭</div>
+          <div style="font-family:'Prompt',sans-serif; font-weight:600; font-size:1rem; color:var(--navy);">ไม่พบรายการนัดหมายในเดือน ${formatThaiMonthYear(state.currentYM)}</div>
+          <div style="font-size:0.86rem; margin-top:4px;">ลองล้างตัวกรองรายบุคคล หรือกดปุ่ม "🔄 รีเฟรชข้อมูล (Sync)" เพื่อดึงข้อมูลล่าสุด</div>
+        </div>
+      `;
+      return;
+    }
+
+    const [year, month] = state.currentYM.split("-").map(Number);
+    const maxDay = new Date(year, month, 0).getDate();
+    const tNow = new Date();
+    const isRealMonth = (tNow.getFullYear() === year && (tNow.getMonth() + 1) === month);
+
+    let html = "";
+    for (let d = 1; d <= maxDay; d++) {
+      const dayEvs = filteredEvents.filter(ev => d >= ev.startDay && d <= ev.endDay);
+      if (!dayEvs.length) continue;
+      const isToday = isRealMonth && d === tNow.getDate();
+      html += `
+        <div class="agenda-day-group">
+          <div class="agenda-day-header ${isToday ? "is-today" : ""}">
+            <span>${formatThaiFullDate(state.currentYM, d)} ${isToday ? "• วันนี้" : ""}</span>
+            <span style="font-size:0.8rem; font-weight:500;">${dayEvs.length} รายการ</span>
+          </div>
+          <div class="agenda-items">
+            ${dayEvs.map(renderEventCardHtml).join("")}
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+    wireEventCards(container);
+  }
+
+  function renderPeopleSummaryView() {
+    const container = document.getElementById("peopleSummaryContainer");
+    const monthEvents = (state.eventsByYM[state.currentYM] || []).filter(ev => state.showDone || !ev.isDone);
+    const entities = getActiveEntities().filter(e => e.type === "person" || e.type === "group");
+
+    const cards = [];
+    for (const ent of entities) {
+      const evs = monthEvents.filter(ev => ev.assignees.some(a => a.id === ent.id));
+      if (evs.length === 0 && ent.type === "group") continue;
+      const cMeet = evs.filter(e => e.category === "meeting").length;
+      const cDead = evs.filter(e => e.category === "deadline").length;
+      const cLeave = evs.filter(e => e.category === "leave").length;
+      const cDone = evs.filter(e => e.category === "done").length;
+      cards.push({ ent, total: evs.length, cMeet, cDead, cLeave, cDone });
+    }
+
+    cards.sort((a, b) => b.total - a.total);
+    const activeCards = cards.filter(c => c.total > 0);
+    const zeroCards = cards.filter(c => c.total === 0);
+
+    const renderCard = (c) => `
+      <div class="summary-card" data-summary-pid="${escapeHtml(c.ent.id)}" style="${c.total === 0 ? 'opacity:0.58' : ''}">
+        <div class="summary-card-top">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            <div class="avatar" style="background:${c.ent.color}; width:34px; height:34px; font-size:0.82rem;">${escapeHtml(getInitials(c.ent.label))}</div>
+            <div style="min-width:0;">
+              <div style="font-family:'Prompt',sans-serif; font-weight:600; font-size:0.94rem; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(c.ent.label)}</div>
+              <div style="font-size:0.75rem; color:var(--text-soft);">${c.ent.type === "group" ? "กลุ่มงาน" : "คลิกเพื่อดูปฏิทินรายบุคคล"}</div>
+            </div>
+          </div>
+          <span class="count-pill" style="font-size:0.85rem; padding:3px 10px;">${c.total} งาน</span>
+        </div>
+        <div class="summary-metrics">
+          <div class="metric-box"><span class="metric-num" style="color:var(--c-meeting-fg)">${c.cMeet}</span><span class="metric-lbl">ประชุม</span></div>
+          <div class="metric-box"><span class="metric-num" style="color:var(--c-deadline-fg)">${c.cDead}</span><span class="metric-lbl">ส่งงาน</span></div>
+          <div class="metric-box"><span class="metric-num" style="color:var(--c-leave-fg)">${c.cLeave}</span><span class="metric-lbl">วันลา</span></div>
+          <div class="metric-box"><span class="metric-num" style="color:var(--c-done-fg)">${c.cDone}</span><span class="metric-lbl">ส่งแล้ว</span></div>
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = [...activeCards, ...zeroCards].map(renderCard).join("");
+    container.querySelectorAll(".summary-card[data-summary-pid]").forEach(card => {
+      card.addEventListener("click", () => {
+        selectPerson(card.dataset.summaryPid);
+        setViewMode("month");
+      });
+    });
+  }
+
+  function renderAll() {
+    renderTopLinksAndHeader();
+    renderPersonSidebar();
+    const filtered = getFilteredEventsForMonth(state.currentYM);
+    renderActivePersonBanner(filtered);
+
+    document.getElementById("viewMonthSection").style.display = state.viewMode === "month" ? "block" : "none";
+    document.getElementById("viewListSection").style.display = state.viewMode === "list" ? "block" : "none";
+    document.getElementById("viewPeopleSection").style.display = state.viewMode === "people" ? "block" : "none";
+
+    if (state.viewMode === "month") renderMonthCalendar(filtered);
+    else if (state.viewMode === "list") renderAgendaListView(filtered);
+    else if (state.viewMode === "people") renderPeopleSummaryView();
+  }
+
+  // ============================================================================
+  // 8. ACTIONS, MODALS & NAVIGATION
+  // ============================================================================
+  function updateUrlParams() {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("month", state.currentYM);
+      if (state.selectedPerson && state.selectedPerson !== "ALL") {
+        url.searchParams.set("person", state.selectedPerson);
+      } else {
+        url.searchParams.delete("person");
+      }
+      window.history.replaceState({}, "", url.toString());
+    } catch (_) {}
+  }
+
+  function selectPerson(pid) {
+    state.selectedPerson = pid || "ALL";
+    updateUrlParams();
+    renderAll();
+  }
+
+  async function switchMonth(ym) {
+    state.currentYM = ym;
+    const tNow = new Date();
+    const nowYM = `${tNow.getFullYear()}-${String(tNow.getMonth() + 1).padStart(2, "0")}`;
+    state.selectedDay = (ym === nowYM) ? tNow.getDate() : 1;
+    updateUrlParams();
+    renderAll();
+
+    // If this month hasn't been synced live yet, try syncing/discovering it
+    const info = state.tabInfoByYM[ym];
+    if (!info || info.source !== "live") {
+      try {
+        const found = await syncMonthLive(ym);
+        if (found) {
+          rebuildAllParsedEvents();
+          renderAll();
+        }
+      } catch (_) {}
+    }
+  }
+
+  function shiftMonth(delta) {
+    const [y, m] = state.currentYM.split("-").map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    const nextYM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    switchMonth(nextYM);
+  }
+
+  function setViewMode(mode) {
+    state.viewMode = mode;
+    document.querySelectorAll(".view-tab").forEach(b => {
+      b.classList.toggle("active", b.dataset.view === mode);
+    });
+    renderAll();
+  }
+
+  function buildGoogleCalendarUrl(ev) {
+    const [y, m] = ev.ym.split("-").map(Number);
+    const pad = n => String(n).padStart(2, "0");
+    const tm = ev.timeDisplay.match(/(\d{1,2})[.:](\d{2})(?:\s*[-–—]\s*(\d{1,2})[.:](\d{2}))?/);
+    let datesParam = "";
+    if (tm && ev.startDay === ev.endDay) {
+      const h1 = pad(parseInt(tm[1], 10));
+      const m1 = pad(parseInt(tm[2], 10));
+      const h2 = tm[3] ? pad(parseInt(tm[3], 10)) : pad(Math.min(parseInt(tm[1], 10) + 1, 23));
+      const m2 = tm[4] ? pad(parseInt(tm[4], 10)) : m1;
+      datesParam = `${y}${pad(m)}${pad(ev.startDay)}T${h1}${m1}00/${y}${pad(m)}${pad(ev.startDay)}T${h2}${m2}00`;
+    } else {
+      const endDate = new Date(y, m - 1, ev.endDay + 1);
+      datesParam = `${y}${pad(m)}${pad(ev.startDay)}/${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}`;
+    }
+
+    const details = [
+      `ผู้รับผิดชอบ: ${ev.assignees.map(a => a.label).join(", ")}`,
+      ev.title,
+      ev.remark ? `หมายเหตุ/เลขรับ: ${ev.remark}` : ""
+    ].filter(Boolean).join("\n\n");
+
+    const qs = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `[กพร.] ${ev.title.split("\n")[0].slice(0, 90)}`,
+      dates: datesParam,
+      details,
+      location: (ev.location || "").replace(/\n+/g, " ")
+    });
+    return `https://calendar.google.com/calendar/render?${qs.toString()}`;
+  }
+
+  function openEventModal(evId) {
+    let found = null;
+    for (const list of Object.values(state.eventsByYM)) {
+      found = list.find(e => e.id === evId);
+      if (found) break;
+    }
+    if (!found) return;
+
+    const dateStr = (found.startDay === found.endDay)
+      ? formatThaiFullDate(found.ym, found.startDay)
+      : `วันที่ ${found.startDay} – ${found.endDay} ${formatThaiMonthYear(found.ym)}`;
+
+    const assigneePills = found.assignees.map(a =>
+      `<span class="assignee-chip" data-modal-pid="${escapeHtml(a.id)}">👤 ${escapeHtml(a.label)}</span>`
+    ).join(" ");
+
+    document.getElementById("modalEventTitle").textContent = found.categoryLabel;
+    document.getElementById("modalEventBody").innerHTML = `
+      <div class="detail-row">
+        <div class="detail-label">วันที่</div>
+        <div class="detail-val"><strong>${escapeHtml(dateStr)}</strong> ${found.dayNote ? `<span style="color:var(--gold)">(${escapeHtml(found.dayNote)})</span>` : ""}</div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">เวลา / ประเภท</div>
+        <div class="detail-val"><span class="cat-badge cat-${found.category}">${escapeHtml(found.timeDisplay)}</span></div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">ผู้รับผิดชอบ</div>
+        <div class="detail-val">
+          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:4px;">${assigneePills}</div>
+          ${found.rawAssignee ? `<div style="font-size:0.78rem; color:var(--text-soft);">ข้อความในชีต: ${escapeHtml(found.rawAssignee.replace(/\n+/g, " / "))}</div>` : ""}
+        </div>
+      </div>
+      <div class="detail-row">
+        <div class="detail-label">รายละเอียด</div>
+        <div class="detail-val">${linkifyEscapedText(found.title)}</div>
+      </div>
+      ${found.location ? `
+      <div class="detail-row">
+        <div class="detail-label">สถานที่ / ช่องทาง</div>
+        <div class="detail-val">${linkifyEscapedText(found.location)}</div>
+      </div>` : ""}
+      ${found.remark ? `
+      <div class="detail-row">
+        <div class="detail-label">หมายเหตุ / เลขรับ</div>
+        <div class="detail-val">${linkifyEscapedText(found.remark)}</div>
+      </div>` : ""}
+    `;
+
+    document.getElementById("btnModalOpenSheet").href = getSheetEditUrl(found.ym);
+    document.getElementById("btnAddGCal").href = buildGoogleCalendarUrl(found);
+
+    document.querySelectorAll("[data-modal-pid]").forEach(el => {
+      el.addEventListener("click", () => {
+        closeModals();
+        selectPerson(el.dataset.modalPid);
+      });
+    });
+
+    document.getElementById("eventModal").classList.add("open");
+  }
+
+  function renderAliasSettingsList() {
+    const listEl = document.getElementById("customAliasList");
+    const entries = Object.entries(state.customAliases || {});
+    if (!entries.length) {
+      listEl.innerHTML = `<div style="padding:12px 0; font-size:0.83rem; color:var(--text-soft);">ยังไม่มีคู่ชื่อเพิ่มเติม (ระบบจับคู่พื้นฐาน เช่น <code>พร้อม → คุณพร้อมพสุชา</code>, <code>พี่เดช → คุณธนเดช</code> ทำงานให้อัตโนมัติแล้ว)</div>`;
+      return;
+    }
+    listEl.innerHTML = entries.map(([from, to]) => `
+      <div class="alias-row">
+        <div><code>${escapeHtml(from)}</code></div>
+        <div>➜ <strong>${escapeHtml(to)}</strong></div>
+        <button type="button" class="btn btn-outline btn-sm" data-del-alias="${escapeHtml(from)}">ลบ</button>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll("[data-del-alias]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        delete state.customAliases[btn.dataset.delAlias];
+        localStorage.setItem("gpr_cal_aliases", JSON.stringify(state.customAliases));
+        rebuildAllParsedEvents();
+        renderAliasSettingsList();
+        renderAll();
+      });
+    });
+  }
+
+  function closeModals() {
+    document.getElementById("eventModal").classList.remove("open");
+    document.getElementById("settingsModal").classList.remove("open");
+  }
+
+  // ============================================================================
+  // 9. EVENT LISTENERS & STARTUP
+  // ============================================================================
+  document.getElementById("btnPrevMonth").addEventListener("click", () => shiftMonth(-1));
+  document.getElementById("btnNextMonth").addEventListener("click", () => shiftMonth(1));
+  document.getElementById("btnGoToday").addEventListener("click", () => {
+    const now = new Date();
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    state.selectedDay = now.getDate();
+    switchMonth(ym);
+  });
+
+  document.querySelectorAll(".view-tab").forEach(btn => {
+    btn.addEventListener("click", () => setViewMode(btn.dataset.view));
+  });
+
+  document.querySelectorAll("#categoryPills .cat-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.selectedCategory = btn.dataset.cat;
+      document.querySelectorAll("#categoryPills .cat-pill").forEach(b => b.classList.toggle("active", b === btn));
+      renderAll();
+    });
+  });
+
+  document.getElementById("personSearchInput").addEventListener("input", (e) => {
+    state.personSearch = e.target.value;
+    renderPersonSidebar();
+  });
+
+  document.getElementById("keywordSearchInput").addEventListener("input", (e) => {
+    state.keywordSearch = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById("chkIncludeAllStaff").addEventListener("change", (e) => {
+    state.includeAllStaff = e.target.checked;
+    renderAll();
+  });
+
+  document.getElementById("chkShowDone").addEventListener("change", (e) => {
+    state.showDone = e.target.checked;
+    renderAll();
+  });
+
+  document.getElementById("mobilePersonSelect").addEventListener("change", (e) => {
+    selectPerson(e.target.value);
+  });
+
+  document.getElementById("btnOpenMobileSidebar").addEventListener("click", () => {
+    document.getElementById("personSidebar").classList.add("mobile-open");
+    document.getElementById("btnCloseMobileSidebar").style.display = "inline-flex";
+  });
+
+  document.getElementById("btnCloseMobileSidebar").addEventListener("click", () => {
+    document.getElementById("personSidebar").classList.remove("mobile-open");
+    document.getElementById("btnCloseMobileSidebar").style.display = "none";
+  });
+
+  document.getElementById("btnClearPerson").addEventListener("click", () => selectPerson("ALL"));
+
+  document.getElementById("btnCopyShareLink").addEventListener("click", async () => {
+    updateUrlParams();
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      const btn = document.getElementById("btnCopyShareLink");
+      const old = btn.textContent;
+      btn.textContent = "✓ คัดลอกลิงก์แล้ว";
+      setTimeout(() => { btn.textContent = old; }, 1800);
+    } catch (_) {}
+  });
+
+  document.getElementById("btnSyncNow").addEventListener("click", () => syncAllActiveData(true));
+  document.getElementById("btnRefreshInDay").addEventListener("click", () => syncAllActiveData(true));
+
+  // Modal listeners
+  document.getElementById("btnCloseEventModal").addEventListener("click", closeModals);
+  document.getElementById("btnCloseEventModal2").addEventListener("click", closeModals);
+  document.getElementById("btnCloseSettingsModal").addEventListener("click", closeModals);
+  document.getElementById("btnDoneSettings").addEventListener("click", closeModals);
+
+  document.querySelectorAll(".modal-backdrop").forEach(bd => {
+    bd.addEventListener("click", (e) => { if (e.target === bd) closeModals(); });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+
+  document.getElementById("btnOpenSettings").addEventListener("click", () => {
+    document.getElementById("inputSheetId").value = state.sheetId;
+    renderAliasSettingsList();
+    document.getElementById("settingsModal").classList.add("open");
+  });
+
+  document.getElementById("btnSaveSheetId").addEventListener("click", () => {
+    const raw = document.getElementById("inputSheetId").value.trim();
+    const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+    const id = m ? m[1] : (raw || DEFAULT_SHEET_ID);
+    state.sheetId = id;
+    state.fallbackSig = null;
+    localStorage.setItem("gpr_cal_sheet_id", id);
+    syncAllActiveData(true);
+  });
+
+  document.getElementById("btnAddAlias").addEventListener("click", () => {
+    const from = cleanThai(document.getElementById("newAliasFrom").value);
+    const to = cleanThai(document.getElementById("newAliasTo").value);
+    if (!from || !to) return;
+    state.customAliases[from] = to;
+    localStorage.setItem("gpr_cal_aliases", JSON.stringify(state.customAliases));
+    document.getElementById("newAliasFrom").value = "";
+    document.getElementById("newAliasTo").value = "";
+    rebuildAllParsedEvents();
+    renderAliasSettingsList();
+    renderAll();
+  });
+
+  document.getElementById("btnResetAliases").addEventListener("click", () => {
+    state.customAliases = {};
+    localStorage.removeItem("gpr_cal_aliases");
+    rebuildAllParsedEvents();
+    renderAliasSettingsList();
+    renderAll();
+  });
+
+  // Boot: Render immediately from cached/snapshot data, then sync once on load; manual Sync button refreshes anytime!
+  rebuildAllParsedEvents();
+  renderAll();
+  syncAllActiveData(false);
+  </script>
+</body>
+</html>
